@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Üye Kabul Formu</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #172033;
+      background: #f3f6fb;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    .card {
+      width: min(100%, 460px);
+      padding: 36px;
+      background: #fff;
+      border: 1px solid #e6eaf1;
+      border-radius: 18px;
+      box-shadow: 0 16px 45px rgb(24 39 75 / 9%);
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.6rem, 5vw, 2rem);
+      letter-spacing: -0.04em;
+    }
+
+    .intro {
+      margin: 0 0 28px;
+      color: #667085;
+      line-height: 1.5;
+    }
+
+    .field {
+      margin-bottom: 19px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 0.94rem;
+      font-weight: 650;
+    }
+
+    input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 12px;
+      border: 1px solid #cfd6e2;
+      border-radius: 9px;
+      background: #fff;
+      color: inherit;
+      font: inherit;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    input:focus {
+      border-color: #4f46e5;
+      outline: none;
+      box-shadow: 0 0 0 3px rgb(79 70 229 / 15%);
+    }
+
+    input[aria-invalid="true"] {
+      border-color: #d92d20;
+    }
+
+    .error {
+      min-height: 1.25em;
+      margin: 5px 0 0;
+      color: #b42318;
+      font-size: 0.83rem;
+    }
+
+    button {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 3px;
+      border: 0;
+      border-radius: 9px;
+      background: #4f46e5;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 150ms ease, transform 150ms ease;
+    }
+
+    button:hover {
+      background: #4338ca;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    button:focus-visible {
+      outline: 3px solid rgb(79 70 229 / 35%);
+      outline-offset: 3px;
+    }
+
+    .status {
+      margin: 18px 0 0;
+      padding: 12px;
+      border-radius: 9px;
+      line-height: 1.45;
+    }
+
+    .status:empty {
+      display: none;
+    }
+
+    .status.success {
+      background: #ecfdf3;
+      color: #067647;
+    }
+
+    .status.failure {
+      background: #fef3f2;
+      color: #b42318;
+    }
+
+    @media (max-width: 480px) {
+      .card {
+        padding: 26px 21px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Üye Kabul Formu</h1>
+    <p class="intro">Üyelik başvurunuzu tamamlamak için bilgilerinizi girin.</p>
+
+    <form id="member-form" novalidate>
+      <div class="field">
+        <label for="first-name">Ad</label>
+        <input id="first-name" name="firstName" type="text" autocomplete="given-name"
+          aria-describedby="first-name-error">
+        <p class="error" id="first-name-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="last-name">Soyad</label>
+        <input id="last-name" name="lastName" type="text" autocomplete="family-name"
+          aria-describedby="last-name-error">
+        <p class="error" id="last-name-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="national-id">TC Kimlik No</label>
+        <input id="national-id" name="nationalId" type="text" inputmode="numeric"
+          autocomplete="off" maxlength="11" aria-describedby="national-id-error">
+        <p class="error" id="national-id-error"></p>
+      </div>
+
+      <div class="field">
+        <label for="birth-date">Doğum Tarihi</label>
+        <input id="birth-date" name="birthDate" type="date" autocomplete="bday"
+          aria-describedby="birth-date-error">
+        <p class="error" id="birth-date-error"></p>
+      </div>
+
+      <button type="submit">Başvuruyu Gönder</button>
+      <p class="status" id="form-status" role="status" aria-live="polite"></p>
+    </form>
+  </main>
+
+  <script>
+    const form = document.getElementById("member-form");
+    const fields = {
+      firstName: document.getElementById("first-name"),
+      lastName: document.getElementById("last-name"),
+      nationalId: document.getElementById("national-id"),
+      birthDate: document.getElementById("birth-date")
+    };
+    const status = document.getElementById("form-status");
+
+    function setError(input, message) {
+      const error = document.getElementById(input.getAttribute("aria-describedby"));
+      error.textContent = message;
+      input.setAttribute("aria-invalid", message ? "true" : "false");
+    }
+
+    function isAtLeastEighteen(dateValue) {
+      if (!dateValue) return false;
+
+      const birthDate = new Date(dateValue + "T00:00:00");
+      if (Number.isNaN(birthDate.getTime()) || birthDate > new Date()) return false;
+
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const birthdayHasPassed =
+        today.getMonth() > birthDate.getMonth() ||
+        (today.getMonth() === birthDate.getMonth() && today.getDate() >= birthDate.getDate());
+
+      if (!birthdayHasPassed) age -= 1;
+      return age >= 18;
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      status.textContent = "";
+      status.className = "status";
+
+      const firstName = fields.firstName.value.trim();
+      const lastName = fields.lastName.value.trim();
+      const nationalId = fields.nationalId.value;
+      const birthDate = fields.birthDate.value;
+      let isValid = true;
+
+      const nameFields = [
+        [fields.firstName, firstName, "Ad"],
+        [fields.lastName, lastName, "Soyad"]
+      ];
+
+      nameFields.forEach(function ([input, value, label]) {
+        const message = value.length === 0
+          ? label + " alanı boş bırakılamaz."
+          : value.length < 3
+            ? label + " en az 3 karakter olmalıdır."
+            : "";
+        setError(input, message);
+        if (message) isValid = false;
+      });
+
+      let nationalIdError = "";
+      if (!/^\d{11}$/.test(nationalId)) {
+        nationalIdError = "TC Kimlik No tam olarak 11 rakamdan oluşmalıdır.";
+      } else if (Number(nationalId[10]) % 2 !== 0) {
+        nationalIdError = "TC Kimlik No'nun son hanesi çift sayı olmalıdır.";
+      }
+      setError(fields.nationalId, nationalIdError);
+      if (nationalIdError) isValid = false;
+
+      let birthDateError = "";
+      if (!birthDate) {
+        birthDateError = "Doğum tarihi boş bırakılamaz.";
+      } else if (!isAtLeastEighteen(birthDate)) {
+        const enteredDate = new Date(birthDate + "T00:00:00");
+        birthDateError = enteredDate > new Date()
+          ? "Doğum tarihi gelecekte olamaz."
+          : "Üyelik için 18 yaşında veya daha büyük olmalısınız.";
+      }
+      setError(fields.birthDate, birthDateError);
+      if (birthDateError) isValid = false;
+
+      if (isValid) {
+        status.textContent = "Başvurunuz başarıyla alındı. Teşekkür ederiz!";
+        status.classList.add("success");
+      } else {
+        status.textContent = "Lütfen hatalı alanları kontrol edip tekrar deneyin.";
+        status.classList.add("failure");
+      }
+    });
+  </script>
+</body>
+</html>
